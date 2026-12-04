@@ -1,0 +1,9 @@
+// TEST RULES (අදියර 1) - පරීක්ෂණ දත්ත සඳහා පමණි. ඇත්ත සාමාජික දත්ත දමන්න කලින් අදියර 2 (ආරක්ෂිත rules) ඕනේ.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.time < timestamp.date(2027, 1, 4);
+    }
+  }
+}
