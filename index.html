@@ -1556,6 +1556,7 @@ function cloudSpecs(){
  const main=a.kind==='main',mid=a.mid,ap=main||a.st==='approved',adm=main||(ap&&a.role==='admin'),tre=adm||(ap&&a.role==='treasurer'),L=[];
  const all=c=>L.push({c,all:1}),own=(c,f)=>L.push({c,own:f}),doc=c=>L.push({c,doc:1});
  if(ap)all('c_members');else if(mid)doc('c_members');
+ if(ap&&!main&&mid)doc('c_members');
  if(adm)all('priv');else if(mid)doc('priv');
  if(ap)['c_notices','c_matches','c_gallery','c_messages','c_chats','c_gscores','c_quiz_qs','c_quiz_ans','c_quiz_awards'].forEach(all);
  if(tre){all('c_payments');all('c_expenses')}else if(ap)own('c_payments','mid');
