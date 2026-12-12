@@ -90,7 +90,7 @@ img,video{-webkit-user-drag:none}
 .sigbox img{max-width:100%;max-height:100%}.sigbox[hidden],.sigbox img[hidden]{display:none}.sigcap{font-size:12px;color:#667781;margin-top:4px}.sigcell .sm{margin-top:6px;font-size:12px}
 .apt{width:100%;border-collapse:collapse;font-size:14px}.apt td{border-bottom:1px solid #e5e9f0;padding:6px 4px;vertical-align:top}.apt .k{color:#667781;width:38%}
 .thumb.big{width:90px;height:60px}.nicimgs{display:grid;gap:8px}
-header.top{position:relative}.lv{background:#12140f;color:#fff;border-radius:16px;padding:16px;margin:10px 0}.lv .tn{opacity:.7;font-size:13px}.lv .big{font-size:clamp(34px,11vw,56px);font-weight:800;line-height:1.1}.lv .tm{font-size:17px;font-weight:700}.lv .dim{opacity:.75;font-size:13px}.lv .ch{display:inline-block;min-width:30px;text-align:center;background:#2a2f22;border-radius:50%;padding:6px 4px;margin:2px;font-weight:700}.lv .ch.w{background:#e0564b}.lv .ch.f{background:#2c7a4b}.lv .badge2{display:inline-block;background:#e0564b;color:#fff;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700}.lv .badge2.fin{background:#2c7a4b}.lv hr{border:0;border-top:1px solid #ffffff26;margin:10px 0}#user .avt{position:absolute;top:10px;right:12px;width:44px;height:44px;margin:0}
+header.top{position:relative}.lv{background:#12140f;color:#fff;border-radius:16px;padding:16px;margin:10px 0}.lv .tn{opacity:.7;font-size:13px}.lv .big{font-size:clamp(34px,11vw,56px);font-weight:800;line-height:1.1}.lv .tm{font-size:17px;font-weight:700}.lv .dim{opacity:.75;font-size:13px}.lv .ch{display:inline-block;min-width:30px;text-align:center;background:#2a2f22;border-radius:50%;padding:6px 4px;margin:2px;font-weight:700}.lv .ch.w{background:#e0564b}.lv .ch.f{background:#2c7a4b}.lv .badge2{display:inline-block;background:#e0564b;color:#fff;border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700}.lv .badge2.fin{background:#2c7a4b}.lv hr{border:0;border-top:1px solid #ffffff26;margin:10px 0}body.tv header.top,body.tv #nav{display:none}body.tv .app{max-width:none;background:#12140f}body.tv .content{padding:0}body.tv .lv{margin:0;min-height:100vh;border-radius:0;padding:3vw;font-size:clamp(18px,2.6vw,38px)}body.tv .lv .big{font-size:clamp(64px,18vw,240px)}body.tv .lv .tm{font-size:clamp(22px,3.4vw,48px)}body.tv .lv .dim,body.tv .lv .tn{font-size:clamp(14px,2vw,28px)}body.tv .lv .ch{min-width:clamp(40px,5vw,84px);padding:1vw .5vw;font-size:clamp(18px,3vw,46px)}body.tv .lv .badge2{font-size:clamp(13px,2vw,28px)}.tvb{position:fixed;top:10px;right:12px;z-index:50;opacity:.35}.tvb:hover{opacity:1}#user .avt{position:absolute;top:10px;right:12px;width:44px;height:44px;margin:0}
 .avt{width:34px;height:34px;border-radius:50%;border:2px solid #000;box-shadow:0 0 0 1px rgba(255,255,255,.35);object-fit:cover;display:inline-grid;place-items:center;background:#fff;color:#000;font-weight:700;vertical-align:middle;cursor:pointer;margin-left:4px}
 #printsheet{display:none}
 @media print{body.printing #printsheet{display:block;padding:18mm;background:#fff;color:#000}body.printing #printsheet .apt td{border-color:#ccc}body.printing #printsheet .sigcap,body.printing #printsheet .muted{color:#444}}
@@ -1064,6 +1064,7 @@ const vname=()=>cur().split('/')[0];
 function go(v){EDIT.match=null;if(cur()===v){render();scrollTo(0,0)}else location.hash=v}
 const avatarHtml=()=>{const m=S&&S.type==='member'?me():null;if(!m)return '';const ph=m.photo&&okId(m.photo)?`<img class="avt" data-media="${m.photo}" data-go="members/${m.id}" alt="">`:`<span class="avt" data-go="members/${m.id}">${esc((m.name||'?').trim().charAt(0).toUpperCase())}</span>`;return ' '+ph};
 function chrome(v){
+ document.body.classList.toggle('tv',v==='tv');
  $('#club').textContent=t('club');$('#place').textContent=t('place');$('#lang').value=DB.settings.lang;$('#themeBtn').textContent=dark()?'☀️':'🌙';
  $('#user').innerHTML=S?`<small>${S.type==='main'?t('admin'):esc((me()||{}).name)}</small> <button class="sm" data-go="privacy" aria-label="Privacy">🔒</button> <button class="sm" data-act="logout">${t('logout')}</button>${avatarHtml()}`:`<button class="sm" data-go="login">${t('login')}</button>`;
  hydrate($('#user'));
@@ -1216,6 +1217,7 @@ function act(k,id,el){
   case 'logout':setS(null);go('home');cloudSignOut().then(()=>render());break;
   case 'approve':if(can('approve')&&mem){mem.status='approved';if(role()==='main'&&DB.settings.adminSign&&!mem.mainSigned){mem.mainSigned=true;mem.mainSignAt=Date.now()}done()}break;
   case 'reject':if(can('approve')&&mem){mem.status='rejected';done()}break;
+  case 'tvfs':{const e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen();break}
   case 'block':if(can('approve')&&mem&&mem.status==='approved'&&mem.id!==myId()&&confirm(t('blockAsk'))){mem.status='blocked';done()}break;
   case 'unblock':if(can('approve')&&mem&&mem.status==='blocked'){mem.status='approved';done()}break;
   case 'toggle':if(can('approve')&&mem){mem.active=mem.active===false;done()}break;
@@ -1684,7 +1686,9 @@ function liveHtml(){
  ${!fin&&m.rb&&m.rb.length?`<div style="margin-top:8px"><span class="dim">${t('liveOver')}: </span>${m.rb.map(chip).join('')}</div>`:''}
  <div class="dim" style="margin-top:10px">${t('liveOld')}: ${ago} ${t('liveAgo')}</div></div>`;
 }
-V.live=()=>`<div class="card" style="padding:8px"><button class="sm" data-go="home">←</button> <b>🏏 ${t('liveTitle')}</b></div>${liveHtml()}`;
+V.live=()=>`<div class="card" style="padding:8px"><button class="sm" data-go="home">←</button> <b>🏏 ${t('liveTitle')}</b> <button class="sm" data-go="tv" style="float:right">📺 TV</button></div>${liveHtml()}`;
+V.tv=()=>`<div class="tvb"><button class="sm" data-act="tvfs">⛶</button> <button class="sm" data-go="live">✕</button></div>${liveHtml()}`;
+setInterval(()=>{if(!document.hidden&&(vname()==='tv'||vname()==='live'))render()},30000);
 function liveNote(){const m=LIVE&&LIVE.m;if(!m||m.st!=='live')return'';const c=(m.inn||[])[m.ci];return `<div class="note">🔴 <a href="#live">${esc(m.a)} vs ${esc(m.b)}${c?' • '+c.r+'/'+c.w+' ('+esc(c.ov)+')':''}</a></div>`}
 
 // ---------------- PWA ----------------
