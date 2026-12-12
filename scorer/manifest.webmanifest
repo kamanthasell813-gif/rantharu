@@ -1,0 +1,16 @@
+{
+  "name": "Cricket Tournament Live Scorer",
+  "short_name": "Cricket Scorer",
+  "description": "Live cricket scoring with a big Display screen",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#12140f",
+  "theme_color": "#1f5c3a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
