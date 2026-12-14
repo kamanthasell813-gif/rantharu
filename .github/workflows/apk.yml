@@ -1,0 +1,202 @@
+name: Build Android APK
+
+# Run by hand: GitHub -> Actions -> "Build Android APK" -> Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+    steps:
+      - name: Get repo files (icons)
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Create Capacitor Android project
+        run: |
+          mkdir -p /tmp/cap/www
+          echo '<!doctype html><meta charset="utf-8"><title>Rantharu</title>' > /tmp/cap/www/index.html
+          cd /tmp/cap
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "lk.rantharu.club",
+            "appName": "Rantharu Club",
+            "webDir": "www",
+            "server": {
+              "url": "https://kamanthasell813-gif.github.io/rantharu/",
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          npx cap add android
+
+      - name: Native code (block screenshots + save files to Downloads)
+        run: |
+          cd /tmp/cap/android/app/src/main/java/lk/rantharu/club
+          cat > MainActivity.java <<'EOF'
+          package lk.rantharu.club;
+
+          import android.os.Bundle;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
+                                   WindowManager.LayoutParams.FLAG_SECURE);
+              super.onCreate(savedInstanceState);
+              getBridge().getWebView().addJavascriptInterface(new SaveBridge(this), "AndroidSave");
+            }
+          }
+          EOF
+          cat > SaveBridge.java <<'EOF'
+          package lk.rantharu.club;
+
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.widget.Toast;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+
+          public class SaveBridge {
+            private final Context ctx;
+
+            SaveBridge(Context c) { ctx = c; }
+
+            private void toast(final String msg) {
+              new Handler(Looper.getMainLooper()).post(new Runnable() {
+                public void run() { Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show(); }
+              });
+            }
+
+            @JavascriptInterface
+            public void save(String name, String mime, String b64) {
+              try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                  ContentValues v = new ContentValues();
+                  v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                  v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                  v.put(MediaStore.Downloads.IS_PENDING, 1);
+                  Uri u = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                  OutputStream os = ctx.getContentResolver().openOutputStream(u);
+                  os.write(data);
+                  os.close();
+                  v.clear();
+                  v.put(MediaStore.Downloads.IS_PENDING, 0);
+                  ctx.getContentResolver().update(u, v, null, null);
+                } else {
+                  File d = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                  d.mkdirs();
+                  FileOutputStream f = new FileOutputStream(new File(d, name));
+                  f.write(data);
+                  f.close();
+                }
+                toast("Saved to Downloads: " + name);
+              } catch (Exception e) {
+                toast("Save failed: " + e.getMessage());
+              }
+            }
+          }
+          EOF
+
+      - name: Camera permission
+        run: |
+          M=/tmp/cap/android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' $M
+          grep -n "permission" $M
+
+      - name: App icon (uses icons/icon-512.png if it exists in the repo)
+        run: |
+          if [ -f "$GITHUB_WORKSPACE/icons/icon-512.png" ]; then
+            RES=/tmp/cap/android/app/src/main/res
+            rm -rf $RES/mipmap-anydpi-v26
+            for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+              d=${pair%%:*}; s=${pair##*:}
+              convert "$GITHUB_WORKSPACE/icons/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+              cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
+              cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
+            done
+          else
+            echo "No icons/icon-512.png in the repo - using the default icon"
+          fi
+
+      - name: Fixed signing key (only if the KEYSTORE_B64 secret exists)
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/rantharu.jks
+            python3 - <<'PY'
+          p = '/tmp/cap/android/app/build.gradle'
+          s = open(p).read()
+          sign = ('signingConfigs {\n'
+                  '        release {\n'
+                  '            storeFile file("/tmp/rantharu.jks")\n'
+                  '            storePassword "Rantharu2026ks"\n'
+                  '            keyAlias "rantharu"\n'
+                  '            keyPassword "Rantharu2026ks"\n'
+                  '        }\n'
+                  '    }\n    ')
+          s = s.replace('buildTypes {', sign + 'buildTypes {', 1)
+          s = s.replace('release {\n            minifyEnabled', 'release {\n            signingConfig signingConfigs.release\n            minifyEnabled', 1)
+          open(p, 'w').write(s)
+          PY
+            grep -n "signingConfig" /tmp/cap/android/app/build.gradle
+            echo "TASK=assembleRelease" >> $GITHUB_ENV
+            echo "OUT=release/app-release.apk" >> $GITHUB_ENV
+          else
+            echo "No KEYSTORE_B64 secret - building a debug APK"
+            echo "TASK=assembleDebug" >> $GITHUB_ENV
+            echo "OUT=debug/app-debug.apk" >> $GITHUB_ENV
+          fi
+
+      - name: Build APK
+        run: |
+          cd /tmp/cap
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew $TASK --no-daemon
+
+      - name: Upload APK (private copy for you)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rantharu-APK
+          path: /tmp/cap/android/app/build/outputs/apk/${{ env.OUT }}
+
+      - name: Publish public download (GitHub Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp /tmp/cap/android/app/build/outputs/apk/$OUT /tmp/Rantharu.apk
+          gh release create "apk-${{ github.run_number }}" /tmp/Rantharu.apk \
+            --repo "${{ github.repository }}" \
+            --title "Rantharu Club app ${{ github.run_number }}" \
+            --notes "Android APK for the Nedalagamuwa Rantharu Sports Club app." \
+            --latest
