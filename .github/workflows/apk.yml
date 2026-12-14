@@ -138,9 +138,12 @@ jobs:
           if [ -f "$GITHUB_WORKSPACE/icons/icon-512.png" ]; then
             RES=/tmp/cap/android/app/src/main/res
             rm -rf $RES/mipmap-anydpi-v26
+            if command -v magick >/dev/null 2>&1; then IM=magick
+            elif command -v convert >/dev/null 2>&1; then IM=convert
+            else sudo apt-get update -y && sudo apt-get install -y imagemagick; IM=$(command -v magick || command -v convert); fi
             for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
               d=${pair%%:*}; s=${pair##*:}
-              convert "$GITHUB_WORKSPACE/icons/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+              $IM "$GITHUB_WORKSPACE/icons/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
               cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
               cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
             done
