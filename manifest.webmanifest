@@ -1,33 +1,16 @@
 {
- "id": "./",
- "name": "නැදලගමුව රන්තරු ක්‍රීඩා සමාජය",
- "short_name": "රන්තරු",
- "description": "Nedalagamuwa Rantharu Sports Club",
- "lang": "si",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#fff3e6",
- "theme_color": "#e85f00",
- "icons": [
-  {
-   "src": "icons/icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icons/icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icons/icon-maskable-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ]
+  "name": "Cricket Tournament Live Scorer",
+  "short_name": "Cricket Scorer",
+  "description": "Live cricket scoring with a big Display screen",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#12140f",
+  "theme_color": "#1f5c3a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
