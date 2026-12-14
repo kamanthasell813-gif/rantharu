@@ -183,7 +183,10 @@ const fund=()=>DB.payments.filter(p=>p.status==='verified').reduce((a,p)=>a+(+p.
 let toastT;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)}
 async function hash(s){const d=new TextEncoder().encode('rsc|'+s);if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',d);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return'x'+h}
 function img2data(file,max,q){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.src=r.result};r.readAsDataURL(file)})}
-function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function saveBlob(blob,name){
+ if(window.AndroidSave&&typeof AndroidSave.save==='function'){const r=new FileReader();r.onload=()=>{try{AndroidSave.save(name,blob.type||'application/octet-stream',String(r.result).split(',')[1]||'')}catch(e){toast('⚠ '+e.message)}};r.readAsDataURL(blob);return true}
+ return false}
+function dl(name,text,type){const bl=new Blob([text],{type});if(saveBlob(bl,name))return;const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);if(/^[=@]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'}).join(',')).join('\r\n');
 
 /* ---------- translations ---------- */
@@ -850,7 +853,7 @@ async function makePdf(m){
 }
 async function dlPdf(m){
  toast(t('pdfMaking'));
- try{const b=await makePdf(m),a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='Rantharu-application-'+(m.memberNo||m.name||'member').toString().replace(/[^\w\-\u0D80-\u0DFF]+/g,'_')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(x){console.error(x);toast(t('pdfFail'))}
+ try{const b=await makePdf(m),nm='Rantharu-application-'+(m.memberNo||m.name||'member').toString().replace(/[^\w\-\u0D80-\u0DFF]+/g,'_')+'.pdf';if(saveBlob(b,nm))return;const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(x){console.error(x);toast(t('pdfFail'))}
 }
 let JUST=null;
 function appDocHtml(m){
@@ -1207,7 +1210,7 @@ function act(k,id,el){
   case 'loc':{const p=$('#attm');if(p)p.hidden=true;const c=curChat();if(!inChat(c))break;
    if(!navigator.geolocation)return toast(t('locDenied'));if(!confirm(t('locConfirm')))break;
    navigator.geolocation.getCurrentPosition(p=>{DB=load();const ch=DB.chats.find(x=>x.id===c.id);if(inChat(ch))pushMsg(ch,{loc:{lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)}})},()=>toast(t('locDenied')),{enableHighAccuracy:true,timeout:12000});break}
-  case 'dlfile':{if(guarded()){toast(t('permNeeded'));go('privacy');break}const m=DB.messages.find(x=>x.id===id);if(m&&m.media&&/^[\w-]+$/.test(String(m.media.id))&&canView(DB.chats.find(c=>c.id===m.chat)))mGet(m.media.id).then(r=>{if(!r)return;const u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download=m.media.name||'file';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});break}
+  case 'dlfile':{if(guarded()){toast(t('permNeeded'));go('privacy');break}const m=DB.messages.find(x=>x.id===id);if(m&&m.media&&/^[\w-]+$/.test(String(m.media.id))&&canView(DB.chats.find(c=>c.id===m.chat)))mGet(m.media.id).then(r=>{if(!r)return;if(saveBlob(r.blob,m.media.name||'file'))return;const u=URL.createObjectURL(r.blob),a=document.createElement('a');a.href=u;a.download=m.media.name||'file';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});break}
   case 'noreply':REPLY=null;showReply();break;
   case 'emo':{const p=$('#emo');if(p)p.hidden=!p.hidden;break}
   case 'dm':{if(!S||id===myId())break;if(id!=='main'&&!DB.members.some(x=>x.id===id&&x.status==='approved'))break;DB=load();const cid=dmId(myId(),id);if(!DB.chats.some(c=>c.id===cid)){DB.chats.push({id:cid,dm:true,members:[myId(),id],at:Date.now()});save()}go('messages/'+cid);break}
