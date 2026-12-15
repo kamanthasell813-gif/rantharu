@@ -1113,6 +1113,26 @@ addEventListener('focus',()=>document.body.classList.remove('pblur'));
 addEventListener('afterprint',()=>{document.body.classList.remove('printing');const ps=$('#printsheet');if(ps)ps.innerHTML=''});
 document.addEventListener('pointerdown',()=>{if(!document.hidden)document.body.classList.remove('pblur')});
 let lastG=false;setInterval(()=>{const g=hasGrant();if(g!==lastG){lastG=g;applyGuard();if(vname()==='privacy')render()}},15000);
+/* APK: camera / gallery chooser (the Android WebView only offers the gallery) */
+(function(){
+ if(!window.AndroidSave)return;
+ let pass=false;
+ const L={si:['කැමරාව','ගැලරිය','අවලංගු'],en:['Camera','Gallery','Cancel'],ta:['கேமரா','கேலரி','ரத்து']};
+ document.addEventListener('click',e=>{
+  const i=e.target;
+  if(pass||!i||i.tagName!=='INPUT'||i.type!=='file')return;
+  if((i.getAttribute('accept')||'').indexOf('image')<0)return;
+  e.preventDefault();e.stopPropagation();
+  const l=L[DB.settings.lang]||L.en,cs=getComputedStyle(document.body),o=document.createElement('div');
+  o.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
+  const b=document.createElement('div');
+  b.style.cssText='width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:14px;display:grid;gap:10px;background:'+cs.backgroundColor+';color:'+cs.color;
+  const mk=(txt,fn)=>{const x=document.createElement('button');x.type='button';x.textContent=txt;x.style.cssText='padding:14px;font-size:17px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit';x.onclick=()=>{o.remove();if(fn)fn()};b.appendChild(x)};
+  const go=cam=>{if(cam)i.setAttribute('capture','environment');else i.removeAttribute('capture');pass=true;try{i.click()}finally{pass=false}};
+  mk('📷 '+l[0],()=>go(1));mk('🖼 '+l[1],()=>go(0));mk(l[2]);
+  o.appendChild(b);o.onclick=ev=>{if(ev.target===o)o.remove()};document.body.appendChild(o);
+ },true);
+})();
 document.addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
  const z=e.target.closest('[data-zoom]');if(z){$('#dimg').src=z.src;$('#dlg').showModal();return}
