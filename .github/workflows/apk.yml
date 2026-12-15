@@ -97,6 +97,19 @@ jobs:
             }
 
             @JavascriptInterface
+            public void setSecure(final boolean on) {
+              new Handler(Looper.getMainLooper()).post(new Runnable() {
+                public void run() {
+                  if (ctx instanceof android.app.Activity) {
+                    android.view.Window w = ((android.app.Activity) ctx).getWindow();
+                    if (on) w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    else w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                  }
+                }
+              });
+            }
+
+            @JavascriptInterface
             public void save(String name, String mime, String b64) {
               try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
@@ -141,12 +154,18 @@ jobs:
             if command -v magick >/dev/null 2>&1; then IM=magick
             elif command -v convert >/dev/null 2>&1; then IM=convert
             else sudo apt-get update -y && sudo apt-get install -y imagemagick; IM=$(command -v magick || command -v convert); fi
-            for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-              d=${pair%%:*}; s=${pair##*:}
+            for pair in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+              d=$(echo $pair | cut -d: -f1); s=$(echo $pair | cut -d: -f2); c=$(echo $pair | cut -d: -f3)
+              f=$((c * 2 / 3))
               $IM "$GITHUB_WORKSPACE/icons/icon-512.png" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
               cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_round.png
-              cp $RES/mipmap-$d/ic_launcher.png $RES/mipmap-$d/ic_launcher_foreground.png
+              $IM "$GITHUB_WORKSPACE/icons/icon-512.png" -resize ${f}x${f} -background none -gravity center -extent ${c}x${c} $RES/mipmap-$d/ic_launcher_foreground.png
             done
+            mkdir -p $RES/mipmap-anydpi-v26 $RES/values
+            echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="rc_icon_bg">#C99A2E</color></resources>' > $RES/values/rc_icon_bg.xml
+            AD='<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/rc_icon_bg"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+            echo "$AD" > $RES/mipmap-anydpi-v26/ic_launcher.xml
+            echo "$AD" > $RES/mipmap-anydpi-v26/ic_launcher_round.xml
           else
             echo "No icons/icon-512.png in the repo - using the default icon"
           fi
