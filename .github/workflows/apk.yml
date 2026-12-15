@@ -204,7 +204,14 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew $TASK --no-daemon
+          ok=0
+          for i in 1 2 3 4 5; do
+            echo "=== Gradle attempt $i ==="
+            if ./gradlew $TASK --no-daemon; then ok=1; break; fi
+            echo "Failed (often a temporary Maven 429 rate limit). Waiting before retry..."
+            sleep 90
+          done
+          [ "$ok" = "1" ] || exit 1
 
       - name: Upload APK (private copy for you)
         uses: actions/upload-artifact@v4
