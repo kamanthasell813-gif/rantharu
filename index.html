@@ -1088,7 +1088,10 @@ addEventListener('hashchange',()=>{recStop(false);if(vname()!=='register')SIGN_T
 const hasGrant=()=>!!S&&DB.shotReqs.some(r=>r.mid===myId()&&r.status==='granted'&&r.until>Date.now());
 const guarded=()=>!!S&&!hasGrant();
 function audit(ev){if(!S)return;try{DB=load();DB.audit.push({id:uid(),mid:myId(),ev,at:Date.now()});if(DB.audit.length>200)DB.audit.splice(0,DB.audit.length-200);save()}catch(x){}}
+function secSync(){try{if(window.AndroidSave&&AndroidSave.setSecure)AndroidSave.setSecure(!hasGrant())}catch(x){}}
+setInterval(secSync,10000);
 function wmUpdate(){
+ secSync();
  const el=$('#wm');if(!el)return;if(!S){el.style.display='none';return}
  const who=S.type==='main'?t('admin'):((me()||{}).name||''),txt=who+' • '+new Date().toLocaleDateString();
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="170"><text x="14" y="95" transform="rotate(-25 140 85)" font-size="16" font-family="Arial" fill="#777">${esc(txt)}</text></svg>`;
