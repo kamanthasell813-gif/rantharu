@@ -2314,8 +2314,8 @@ const ID_CSS=`.idc{--bg1:#0b3a44;--bg2:#031519;--o1:#ff7a18;--o2:#ffb347;--o3:#f
 
 const idYmd=x=>{try{return new Date(x).toLocaleDateString('en-CA')}catch(e){return ''}};
 const idRegDate=m=>m.regDate||(m.mainSignAt||m.at?idYmd(m.mainSignAt||m.at):'');
-const IDL={si:{mem:'සාමාජික • MEMBER',idno:'ID NO',reg:'ලියාපදිංචි',iss:'නිකුත් කළ',h:'සාමාජික විස්තර',nm:'සම්පූර්ණ නම',nic:'ජාතික හැඳුනුම්පත් අංකය',dob:'උපන් දිනය',ad:'ලිපිනය',ph:'දුරකථන',em:'හදිසි අවස්ථා සම්බන්ධතාව',qr:'QR කේතය scan කර<br>සාමාජිකත්වය<br>තහවුරු කරන්න',c1:'රන්තරු ක්‍රීඩා සමාජය',c2:'NEDALAGAMUWA<br>RANTHARU SPORTS CLUB'},
-en:{mem:'MEMBER',idno:'ID NO',reg:'Registered',iss:'Issued',h:'MEMBER DETAILS',nm:'FULL NAME',nic:'NIC',dob:'DATE OF BIRTH',ad:'ADDRESS',ph:'PHONE',em:'EMERGENCY CONTACT',qr:'Scan the QR code<br>to verify<br>membership',c1:'NEDALAGAMUWA',c2:'RANTHARU SPORTS CLUB'}};
+const IDL={si:{mem:'සාමාජික • MEMBER',idno:'ID NO',reg:'ලියාපදිංචි',iss:'නිකුත් කළ',h:'සාමාජික විස්තර',nm:'සම්පූර්ණ නම',nic:'ජාතික හැඳුනුම්පත් අංකය',dob:'උපන් දිනය',ad:'ලිපිනය',ph:'දුරකථන',em:'හදිසි අවස්ථා සම්බන්ධතාව',qr:'QR කේතය scan කර<br>සාමාජිකත්වය<br>තහවුරු කරන්න',c1:'රන්තරු ක්‍රීඩා සමාජය',c2:'RANTHARU SPORTS CLUB<br>NEDALAGAMUWA'},
+en:{mem:'MEMBER',idno:'ID NO',reg:'Registered',iss:'Issued',h:'MEMBER DETAILS',nm:'FULL NAME',nic:'NIC',dob:'DATE OF BIRTH',ad:'ADDRESS',ph:'PHONE',em:'EMERGENCY CONTACT',qr:'Scan the QR code<br>to verify<br>membership',c1:'RANTHARU SPORTS CLUB',c2:'NEDALAGAMUWA'}};
 let IDLS={};try{IDLS=JSON.parse(localStorage.getItem('rsc_idlang')||'{}')}catch(e){}
 const idLang=m=>IDLS[m.id]||(/[\u0D80-\u0DFF]/.test((m.name||m.sname||''))?'si':'en');
 function idCardHtml(m,side){const L=IDL[idLang(m)],sl=idLang(m)==='si';
