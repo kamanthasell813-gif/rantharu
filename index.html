@@ -2552,7 +2552,7 @@ V.messages=()=>{
 };
 V.gallery=()=>{
  const L=byNew(DB.gallery).filter(g=>safeImg(g.src));
- return `<div class="card"><h2>🖼️ ${t('gallery')}</h2><p class="muted">${t('galNote')}</p>${can('upload')?`<form class="form" data-form="gallery"><input type="file" name="img" accept="image/*" multiple required><button class="primary">${t('upload')}</button></form>`:''}${L.length?`<div class="gal">${L.map(g=>`<figure><img data-zoom src="${safeImg(g.src)}" alt="">${can('upload')?`<button class="sm no" data-act="del" data-col="gallery" data-id="${g.id}">🗑</button>`:''}</figure>`).join('')}</div>`:empty()}</div>`;
+ return `<div class="card"><h2>🖼️ ${t('gallery')}</h2><p class="muted">${t('galNote')}</p>${can('upload')?`<form class="form" data-form="gallery"><input type="file" name="img" accept="image/*" multiple required><button class="primary">${t('upload')}</button></form>`:''}${L.length?`<div class="gal">${L.map(g=>`<figure><img data-zoom src="${safeImg(g.src)}" alt="">${can('upload')&&(role()==='main'||g.by===myId())?`<button class="sm no" data-act="del" data-col="gallery" data-id="${g.id}">🗑</button>`:''}</figure>`).join('')}</div>`:empty()}</div>`;
 };
 V.accounts=()=>{
  if(!S)return needLogin();if(!can('reports'))return denied();
@@ -2846,7 +2846,7 @@ function act(k,id,el){
   case 'preject':if(can('verify')&&pay){pay.status='rejected';done()}break;
   case 'editmatch':if(can('match')){EDIT.match=id;render()}break;
   case 'canceledit':EDIT.match=null;render();break;
-  case 'del':{const P={notices:'post',matches:'match',gallery:'upload',messages:'post'}[el.dataset.col];if(P&&can(P)&&confirm(t('confirmDel'))){DB[el.dataset.col]=DB[el.dataset.col].filter(x=>x.id!==id);done()}break}
+  case 'del':{if(el.dataset.col==='gallery'){const g0=DB.gallery.find(x=>x.id===id);if(!g0||!(role()==='main'||g0.by===myId()))break}const P={notices:'post',matches:'match',gallery:'upload',messages:'post'}[el.dataset.col];if(P&&can(P)&&confirm(t('confirmDel'))){DB[el.dataset.col]=DB[el.dataset.col].filter(x=>x.id!==id);done()}break}
   case 'wa':case 'sms':{
    if(!can('members')||!mem)break;const txt=($('#bc')||{}).value||'';
    if(k==='wa')window.open('https://wa.me/'+phoneIntl(mem.phone)+'?text='+encodeURIComponent(txt),'_blank','noopener');
